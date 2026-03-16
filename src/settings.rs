@@ -30,6 +30,8 @@ pub struct BetterAuthSettings {
     #[serde(default = "default_better_auth_base_path")]
     pub base_path: String,
     #[serde(default)]
+    pub security: BetterAuthSecuritySettings,
+    #[serde(default)]
     pub extra: BTreeMap<String, String>,
 }
 
@@ -44,9 +46,166 @@ fn default_better_auth_base_path() -> String {
     "/api/auth".to_string()
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct BetterAuthSecuritySettings {
+    #[serde(default)]
+    pub trusted_origins_csv: String,
+    #[serde(default)]
+    pub cors_allowed_origins_csv: String,
+    #[serde(default = "default_true")]
+    pub csrf_enabled: bool,
+    #[serde(default = "default_true")]
+    pub cors_enabled: bool,
+    #[serde(default = "default_true")]
+    pub cors_allow_credentials: bool,
+    #[serde(default = "default_true")]
+    pub body_limit_enabled: bool,
+    #[serde(default = "default_body_limit_bytes")]
+    pub body_limit_bytes: usize,
+    #[serde(default = "default_password_min_length")]
+    pub password_min_length: usize,
+    #[serde(default = "default_session_expires_hours")]
+    pub session_expires_hours: i64,
+    #[serde(default = "default_session_update_age_hours")]
+    pub session_update_age_hours: i64,
+    #[serde(default)]
+    pub cookie_secure: bool,
+    #[serde(default = "default_true")]
+    pub cookie_http_only: bool,
+    #[serde(default = "default_cookie_same_site")]
+    pub cookie_same_site: String,
+    #[serde(default = "default_true")]
+    pub rate_limit_enabled: bool,
+    #[serde(default = "default_rate_limit_window_seconds")]
+    pub rate_limit_window_seconds: u64,
+    #[serde(default = "default_rate_limit_max_requests")]
+    pub rate_limit_max_requests: u32,
+    #[serde(default = "default_sign_in_window_seconds")]
+    pub sign_in_window_seconds: u64,
+    #[serde(default = "default_sign_in_max_requests")]
+    pub sign_in_max_requests: u32,
+    #[serde(default = "default_sign_up_window_seconds")]
+    pub sign_up_window_seconds: u64,
+    #[serde(default = "default_sign_up_max_requests")]
+    pub sign_up_max_requests: u32,
+    #[serde(default = "default_forget_password_window_seconds")]
+    pub forget_password_window_seconds: u64,
+    #[serde(default = "default_forget_password_max_requests")]
+    pub forget_password_max_requests: u32,
+}
+
+impl BetterAuthSecuritySettings {
+    pub fn trusted_origins(&self) -> Vec<String> {
+        split_csv(&self.trusted_origins_csv)
+    }
+
+    pub fn cors_allowed_origins(&self) -> Vec<String> {
+        let allowed = split_csv(&self.cors_allowed_origins_csv);
+        if allowed.is_empty() {
+            self.trusted_origins()
+        } else {
+            allowed
+        }
+    }
+}
+
+impl Default for BetterAuthSecuritySettings {
+    fn default() -> Self {
+        Self {
+            trusted_origins_csv: String::new(),
+            cors_allowed_origins_csv: String::new(),
+            csrf_enabled: true,
+            cors_enabled: true,
+            cors_allow_credentials: true,
+            body_limit_enabled: true,
+            body_limit_bytes: default_body_limit_bytes(),
+            password_min_length: default_password_min_length(),
+            session_expires_hours: default_session_expires_hours(),
+            session_update_age_hours: default_session_update_age_hours(),
+            cookie_secure: false,
+            cookie_http_only: true,
+            cookie_same_site: default_cookie_same_site(),
+            rate_limit_enabled: true,
+            rate_limit_window_seconds: default_rate_limit_window_seconds(),
+            rate_limit_max_requests: default_rate_limit_max_requests(),
+            sign_in_window_seconds: default_sign_in_window_seconds(),
+            sign_in_max_requests: default_sign_in_max_requests(),
+            sign_up_window_seconds: default_sign_up_window_seconds(),
+            sign_up_max_requests: default_sign_up_max_requests(),
+            forget_password_window_seconds: default_forget_password_window_seconds(),
+            forget_password_max_requests: default_forget_password_max_requests(),
+        }
+    }
+}
+
+fn split_csv(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_body_limit_bytes() -> usize {
+    512 * 1024
+}
+
+fn default_password_min_length() -> usize {
+    8
+}
+
+fn default_session_expires_hours() -> i64 {
+    24 * 7
+}
+
+fn default_session_update_age_hours() -> i64 {
+    24
+}
+
+fn default_cookie_same_site() -> String {
+    "Lax".to_string()
+}
+
+fn default_rate_limit_window_seconds() -> u64 {
+    60
+}
+
+fn default_rate_limit_max_requests() -> u32 {
+    100
+}
+
+fn default_sign_in_window_seconds() -> u64 {
+    60
+}
+
+fn default_sign_in_max_requests() -> u32 {
+    10
+}
+
+fn default_sign_up_window_seconds() -> u64 {
+    60
+}
+
+fn default_sign_up_max_requests() -> u32 {
+    5
+}
+
+fn default_forget_password_window_seconds() -> u64 {
+    300
+}
+
+fn default_forget_password_max_requests() -> u32 {
+    3
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{AppSettings, BetterAuthSettings};
+    use super::{AppSettings, BetterAuthSecuritySettings, BetterAuthSettings};
     use serde_json::json;
     use std::collections::BTreeMap;
 
@@ -64,6 +223,10 @@ mod tests {
         assert_eq!(parsed.better_auth.secret, "secret-value");
         assert_eq!(parsed.better_auth.base_url, "http://localhost:5150");
         assert_eq!(parsed.better_auth.base_path, "/api/auth");
+        assert_eq!(
+            parsed.better_auth.security,
+            BetterAuthSecuritySettings::default()
+        );
     }
 
     #[test]
@@ -73,6 +236,11 @@ mod tests {
                 "secret": "secret-value",
                 "base_url": "http://localhost:5150",
                 "base_path": "/api/auth",
+                "security": {
+                    "trusted_origins_csv": "http://localhost:3000,https://app.example.com",
+                    "cors_allowed_origins_csv": "https://app.example.com",
+                    "cookie_secure": true
+                },
                 "extra": {
                     "github_client_id": "client-id"
                 }
@@ -90,6 +258,13 @@ mod tests {
                 secret: "secret-value".to_string(),
                 base_url: "http://localhost:5150".to_string(),
                 base_path: "/api/auth".to_string(),
+                security: BetterAuthSecuritySettings {
+                    trusted_origins_csv:
+                        "http://localhost:3000,https://app.example.com".to_string(),
+                    cors_allowed_origins_csv: "https://app.example.com".to_string(),
+                    cookie_secure: true,
+                    ..BetterAuthSecuritySettings::default()
+                },
                 extra,
             }
         );
@@ -107,6 +282,25 @@ mod tests {
         let parsed = BetterAuthSettings::from_settings_value(&settings).unwrap();
 
         assert_eq!(parsed.base_path, "/api/auth");
+        assert_eq!(parsed.security, BetterAuthSecuritySettings::default());
         assert!(parsed.extra.is_empty());
+    }
+
+    #[test]
+    fn splits_security_csv_values() {
+        let security = BetterAuthSecuritySettings {
+            trusted_origins_csv: " http://localhost:3000 , https://app.example.com ".to_string(),
+            cors_allowed_origins_csv: String::new(),
+            ..BetterAuthSecuritySettings::default()
+        };
+
+        assert_eq!(
+            security.trusted_origins(),
+            vec![
+                "http://localhost:3000".to_string(),
+                "https://app.example.com".to_string()
+            ]
+        );
+        assert_eq!(security.cors_allowed_origins(), security.trusted_origins());
     }
 }

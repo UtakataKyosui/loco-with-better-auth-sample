@@ -106,6 +106,29 @@ settings:
     secret: {{ get_env(name="BETTER_AUTH_SECRET", default="replace-me-in-env") }}
     base_url: {{ get_env(name="BETTER_AUTH_BASE_URL", default="http://localhost:5150") }}
     base_path: {{ get_env(name="BETTER_AUTH_BASE_PATH", default="/api/auth") }}
+    security:
+      trusted_origins_csv: {{ get_env(name="BETTER_AUTH_TRUSTED_ORIGINS", default="") }}
+      cors_allowed_origins_csv: {{ get_env(name="BETTER_AUTH_CORS_ALLOWED_ORIGINS", default="") }}
+      csrf_enabled: {{ get_env(name="BETTER_AUTH_CSRF_ENABLED", default="true") }}
+      cors_enabled: {{ get_env(name="BETTER_AUTH_CORS_ENABLED", default="true") }}
+      cors_allow_credentials: {{ get_env(name="BETTER_AUTH_CORS_ALLOW_CREDENTIALS", default="true") }}
+      body_limit_enabled: {{ get_env(name="BETTER_AUTH_BODY_LIMIT_ENABLED", default="true") }}
+      body_limit_bytes: {{ get_env(name="BETTER_AUTH_BODY_LIMIT_BYTES", default="524288") }}
+      password_min_length: {{ get_env(name="BETTER_AUTH_PASSWORD_MIN_LENGTH", default="8") }}
+      session_expires_hours: {{ get_env(name="BETTER_AUTH_SESSION_EXPIRES_HOURS", default="168") }}
+      session_update_age_hours: {{ get_env(name="BETTER_AUTH_SESSION_UPDATE_AGE_HOURS", default="24") }}
+      cookie_secure: {{ get_env(name="BETTER_AUTH_COOKIE_SECURE", default="false") }}
+      cookie_http_only: {{ get_env(name="BETTER_AUTH_COOKIE_HTTP_ONLY", default="true") }}
+      cookie_same_site: {{ get_env(name="BETTER_AUTH_COOKIE_SAME_SITE", default="Lax") }}
+      rate_limit_enabled: {{ get_env(name="BETTER_AUTH_RATE_LIMIT_ENABLED", default="true") }}
+      rate_limit_window_seconds: {{ get_env(name="BETTER_AUTH_RATE_LIMIT_WINDOW_SECONDS", default="60") }}
+      rate_limit_max_requests: {{ get_env(name="BETTER_AUTH_RATE_LIMIT_MAX_REQUESTS", default="100") }}
+      sign_in_window_seconds: {{ get_env(name="BETTER_AUTH_SIGN_IN_WINDOW_SECONDS", default="60") }}
+      sign_in_max_requests: {{ get_env(name="BETTER_AUTH_SIGN_IN_MAX_REQUESTS", default="10") }}
+      sign_up_window_seconds: {{ get_env(name="BETTER_AUTH_SIGN_UP_WINDOW_SECONDS", default="60") }}
+      sign_up_max_requests: {{ get_env(name="BETTER_AUTH_SIGN_UP_MAX_REQUESTS", default="5") }}
+      forget_password_window_seconds: {{ get_env(name="BETTER_AUTH_FORGET_PASSWORD_WINDOW_SECONDS", default="300") }}
+      forget_password_max_requests: {{ get_env(name="BETTER_AUTH_FORGET_PASSWORD_MAX_REQUESTS", default="3") }}
     extra:
       google_client_id: {{ get_env(name="BETTER_AUTH_GOOGLE_CLIENT_ID", default="") }}
       google_client_secret: {{ get_env(name="BETTER_AUTH_GOOGLE_CLIENT_SECRET", default="") }}
