@@ -17,7 +17,7 @@ use better_auth::{
     CurrentSession, OptionalSession, RateLimitConfig, SameSite,
 };
 use chrono::Duration as ChronoDuration;
-use loco_rs::{app::AppContext, Error, Result};
+use loco_rs::{app::AppContext, environment::Environment, Error, Result};
 
 use crate::settings::{AppSettings, BetterAuthSecuritySettings, BetterAuthSettings};
 
@@ -26,9 +26,21 @@ pub type AppAuth = Arc<BetterAuth<SqlxAdapter>>;
 async fn build_auth_with_settings(
     better_auth: &BetterAuthSettings,
     database_url: &str,
+    environment: &Environment,
 ) -> Result<AppAuth> {
     let security = &better_auth.security;
     let same_site = parse_same_site(&security.cookie_same_site)?;
+    
+    // 本番環境（Production）でのみ強制する厳格なバリデーション
+    if matches!(environment, Environment::Production) {
+        if !security.cookie_secure {
+            return Err(Error::Message(
+                "Production Error: BETTER_AUTH_COOKIE_SECURE must be true in production"
+                    .to_string(),
+            ));
+        }
+    }
+
     if matches!(same_site, SameSite::None) && !security.cookie_secure {
         return Err(Error::Message(
             "BETTER_AUTH_COOKIE_SECURE must be true when BETTER_AUTH_COOKIE_SAME_SITE is None"
@@ -40,7 +52,11 @@ async fn build_auth_with_settings(
         .app_name(env!("CARGO_PKG_NAME"))
         .base_url(&better_auth.base_url)
         .base_path(&better_auth.base_path)
-        .trusted_origins(security.trusted_origins())
+        .trusted_origins(if security.trusted_origins().is_empty() {
+            vec![better_auth.base_url.clone()]
+        } else {
+            security.trusted_origins()
+        })
         .password_min_length(security.password_min_length)
         .session_expires_in(ChronoDuration::hours(security.session_expires_hours))
         .session_update_age(ChronoDuration::hours(security.session_update_age_hours));
@@ -48,13 +64,17 @@ async fn build_auth_with_settings(
     config.session.cookie_http_only = security.cookie_http_only;
     config.session.cookie_same_site = same_site;
 
+    // CSRF保護を有効にする（trusted_originsが設定されていることでオリジンチェックが機能する）
+    let csrf_config = CsrfConfig::new()
+        .enabled(security.csrf_enabled);
+
     let adapter = SqlxAdapter::new(database_url)
         .await
         .map_err(|err| Error::Message(format!("failed to initialize sqlx adapter: {err}")))?;
 
     let auth = Arc::new(
         AuthBuilder::new(config)
-            .csrf(CsrfConfig::new().enabled(security.csrf_enabled))
+            .csrf(csrf_config)
             .cors(build_cors_config(security))
             .rate_limit(build_rate_limit_config(security))
             .body_limit(
@@ -125,7 +145,7 @@ fn parse_same_site(value: &str) -> Result<SameSite> {
 
 pub async fn build_auth(ctx: &AppContext) -> Result<AppAuth> {
     let settings = AppSettings::from_context(ctx)?;
-    build_auth_with_settings(&settings.better_auth, &ctx.config.database.uri).await
+    build_auth_with_settings(&settings.better_auth, &ctx.config.database.uri, &ctx.environment).await
 }
 
 pub fn get_auth(ctx: &AppContext) -> Result<AppAuth> {
