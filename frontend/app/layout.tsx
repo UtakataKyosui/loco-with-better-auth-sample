@@ -3,6 +3,8 @@ import { Geist, Geist_Mono, Noto_Sans } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
+import { AuthProvider } from "@/hooks/use-auth"
+import { Toaster } from "@/components/ui/sonner"
 
 const notoSans = Noto_Sans({ variable: "--font-sans" })
 
@@ -28,7 +30,12 @@ export default function RootLayout({
       )}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            {children}
+            <Toaster />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   )
