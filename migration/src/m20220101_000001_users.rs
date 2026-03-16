@@ -1,41 +1,334 @@
-use loco_rs::schema::*;
+#![allow(elided_lifetimes_in_paths)]
+
+use sea_orm::sea_query::{ColumnDef, Expr, ForeignKey, ForeignKeyAction, Index, Table, Value};
 use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
+#[derive(Iden)]
+enum Users {
+    Table,
+    Id,
+    Name,
+    Email,
+    EmailVerified,
+    Image,
+    Username,
+    DisplayUsername,
+    TwoFactorEnabled,
+    Role,
+    Banned,
+    BanReason,
+    BanExpires,
+    Metadata,
+    CreatedAt,
+    UpdatedAt,
+}
+
+#[derive(Iden)]
+enum Sessions {
+    Table,
+    Id,
+    ExpiresAt,
+    Token,
+    IpAddress,
+    UserAgent,
+    UserId,
+    ImpersonatedBy,
+    ActiveOrganizationId,
+    Active,
+    CreatedAt,
+    UpdatedAt,
+}
+
+#[derive(Iden)]
+enum Accounts {
+    Table,
+    Id,
+    AccountId,
+    ProviderId,
+    UserId,
+    AccessToken,
+    RefreshToken,
+    IdToken,
+    AccessTokenExpiresAt,
+    RefreshTokenExpiresAt,
+    Scope,
+    Password,
+    CreatedAt,
+    UpdatedAt,
+}
+
+#[derive(Iden)]
+enum Verifications {
+    Table,
+    Id,
+    Identifier,
+    Value,
+    ExpiresAt,
+    CreatedAt,
+    UpdatedAt,
+}
+
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-    async fn up(&self, m: &SchemaManager) -> Result<(), DbErr> {
-        create_table(
-            m,
-            "users",
-            &[
-                ("id", ColType::PkAuto),
-                ("pid", ColType::Uuid),
-                ("email", ColType::StringUniq),
-                ("password", ColType::String),
-                ("api_key", ColType::StringUniq),
-                ("name", ColType::String),
-                ("reset_token", ColType::StringNull),
-                ("reset_sent_at", ColType::TimestampWithTimeZoneNull),
-                ("email_verification_token", ColType::StringNull),
-                (
-                    "email_verification_sent_at",
-                    ColType::TimestampWithTimeZoneNull,
-                ),
-                ("email_verified_at", ColType::TimestampWithTimeZoneNull),
-                ("magic_link_token", ColType::StringNull),
-                ("magic_link_expiration", ColType::TimestampWithTimeZoneNull),
-            ],
-            &[],
-        )
-        .await?;
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(Verifications::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(Table::drop().table(Accounts::Table).if_exists().to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table(Sessions::Table).if_exists().to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table(Users::Table).if_exists().to_owned())
+            .await?;
+
+        manager
+            .create_table(
+                Table::create()
+                    .table(Users::Table)
+                    .if_not_exists()
+                    .col(
+                        ColumnDef::new(Users::Id)
+                            .text()
+                            .not_null()
+                            .primary_key()
+                            .unique_key(),
+                    )
+                    .col(ColumnDef::new(Users::Name).text())
+                    .col(ColumnDef::new(Users::Email).text().not_null().unique_key())
+                    .col(
+                        ColumnDef::new(Users::EmailVerified)
+                            .boolean()
+                            .not_null()
+                            .default(Value::Bool(Some(false))),
+                    )
+                    .col(ColumnDef::new(Users::Image).text())
+                    .col(ColumnDef::new(Users::Username).text().unique_key())
+                    .col(ColumnDef::new(Users::DisplayUsername).text())
+                    .col(
+                        ColumnDef::new(Users::TwoFactorEnabled)
+                            .boolean()
+                            .not_null()
+                            .default(Value::Bool(Some(false))),
+                    )
+                    .col(ColumnDef::new(Users::Role).text())
+                    .col(
+                        ColumnDef::new(Users::Banned)
+                            .boolean()
+                            .not_null()
+                            .default(Value::Bool(Some(false))),
+                    )
+                    .col(ColumnDef::new(Users::BanReason).text())
+                    .col(ColumnDef::new(Users::BanExpires).timestamp_with_time_zone())
+                    .col(
+                        ColumnDef::new(Users::Metadata)
+                            .json()
+                            .not_null()
+                            .default(Expr::cust("'{}'::jsonb")),
+                    )
+                    .col(
+                        ColumnDef::new(Users::CreatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .col(
+                        ColumnDef::new(Users::UpdatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_table(
+                Table::create()
+                    .table(Sessions::Table)
+                    .if_not_exists()
+                    .col(
+                        ColumnDef::new(Sessions::Id)
+                            .text()
+                            .not_null()
+                            .primary_key()
+                            .unique_key(),
+                    )
+                    .col(
+                        ColumnDef::new(Sessions::ExpiresAt)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Sessions::Token)
+                            .text()
+                            .not_null()
+                            .unique_key(),
+                    )
+                    .col(ColumnDef::new(Sessions::IpAddress).text())
+                    .col(ColumnDef::new(Sessions::UserAgent).text())
+                    .col(ColumnDef::new(Sessions::UserId).text().not_null())
+                    .col(ColumnDef::new(Sessions::ImpersonatedBy).text())
+                    .col(ColumnDef::new(Sessions::ActiveOrganizationId).text())
+                    .col(
+                        ColumnDef::new(Sessions::Active)
+                            .boolean()
+                            .not_null()
+                            .default(Value::Bool(Some(true))),
+                    )
+                    .col(
+                        ColumnDef::new(Sessions::CreatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .col(
+                        ColumnDef::new(Sessions::UpdatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .foreign_key(
+                        ForeignKey::create()
+                            .name("fk-sessions-user-id")
+                            .from(Sessions::Table, Sessions::UserId)
+                            .to(Users::Table, Users::Id)
+                            .on_delete(ForeignKeyAction::Cascade),
+                    )
+                    .foreign_key(
+                        ForeignKey::create()
+                            .name("fk-sessions-impersonated-by")
+                            .from(Sessions::Table, Sessions::ImpersonatedBy)
+                            .to(Users::Table, Users::Id)
+                            .on_delete(ForeignKeyAction::SetNull),
+                    )
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_table(
+                Table::create()
+                    .table(Accounts::Table)
+                    .if_not_exists()
+                    .col(
+                        ColumnDef::new(Accounts::Id)
+                            .text()
+                            .not_null()
+                            .primary_key()
+                            .unique_key(),
+                    )
+                    .col(ColumnDef::new(Accounts::AccountId).text().not_null())
+                    .col(ColumnDef::new(Accounts::ProviderId).text().not_null())
+                    .col(ColumnDef::new(Accounts::UserId).text().not_null())
+                    .col(ColumnDef::new(Accounts::AccessToken).text())
+                    .col(ColumnDef::new(Accounts::RefreshToken).text())
+                    .col(ColumnDef::new(Accounts::IdToken).text())
+                    .col(ColumnDef::new(Accounts::AccessTokenExpiresAt).timestamp_with_time_zone())
+                    .col(ColumnDef::new(Accounts::RefreshTokenExpiresAt).timestamp_with_time_zone())
+                    .col(ColumnDef::new(Accounts::Scope).text())
+                    .col(ColumnDef::new(Accounts::Password).text())
+                    .col(
+                        ColumnDef::new(Accounts::CreatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .col(
+                        ColumnDef::new(Accounts::UpdatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .foreign_key(
+                        ForeignKey::create()
+                            .name("fk-accounts-user-id")
+                            .from(Accounts::Table, Accounts::UserId)
+                            .to(Users::Table, Users::Id)
+                            .on_delete(ForeignKeyAction::Cascade),
+                    )
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_table(
+                Table::create()
+                    .table(Verifications::Table)
+                    .if_not_exists()
+                    .col(
+                        ColumnDef::new(Verifications::Id)
+                            .text()
+                            .not_null()
+                            .primary_key()
+                            .unique_key(),
+                    )
+                    .col(ColumnDef::new(Verifications::Identifier).text().not_null())
+                    .col(ColumnDef::new(Verifications::Value).text().not_null())
+                    .col(
+                        ColumnDef::new(Verifications::ExpiresAt)
+                            .timestamp_with_time_zone()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Verifications::CreatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .col(
+                        ColumnDef::new(Verifications::UpdatedAt)
+                            .timestamp_with_time_zone()
+                            .not_null()
+                            .default(Expr::cust("NOW()")),
+                    )
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
+                    .name("uq-accounts-provider-account")
+                    .table(Accounts::Table)
+                    .col(Accounts::ProviderId)
+                    .col(Accounts::AccountId)
+                    .unique()
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
     }
 
-    async fn down(&self, m: &SchemaManager) -> Result<(), DbErr> {
-        drop_table(m, "users").await?;
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(Verifications::Table)
+                    .if_exists()
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .drop_table(Table::drop().table(Accounts::Table).if_exists().to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table(Sessions::Table).if_exists().to_owned())
+            .await?;
+        manager
+            .drop_table(Table::drop().table(Users::Table).if_exists().to_owned())
+            .await?;
         Ok(())
     }
 }

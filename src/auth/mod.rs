@@ -8,22 +8,25 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use better_auth::{
-    adapters::MemoryDatabaseAdapter,
+    adapters::SqlxAdapter,
     plugins::{
         AccountManagementPlugin, EmailPasswordPlugin, PasswordManagementPlugin,
         SessionManagementPlugin,
     },
-    AuthBuilder, AuthConfig, AxumIntegration, BetterAuth, BodyLimitConfig, CorsConfig,
-    CsrfConfig, CurrentSession, OptionalSession, RateLimitConfig, SameSite,
+    AuthBuilder, AuthConfig, AxumIntegration, BetterAuth, BodyLimitConfig, CorsConfig, CsrfConfig,
+    CurrentSession, OptionalSession, RateLimitConfig, SameSite,
 };
 use chrono::Duration as ChronoDuration;
 use loco_rs::{app::AppContext, Error, Result};
 
 use crate::settings::{AppSettings, BetterAuthSecuritySettings, BetterAuthSettings};
 
-pub type AppAuth = Arc<BetterAuth<MemoryDatabaseAdapter>>;
+pub type AppAuth = Arc<BetterAuth<SqlxAdapter>>;
 
-async fn build_auth_with_settings(better_auth: &BetterAuthSettings) -> Result<AppAuth> {
+async fn build_auth_with_settings(
+    better_auth: &BetterAuthSettings,
+    database_url: &str,
+) -> Result<AppAuth> {
     let security = &better_auth.security;
     let same_site = parse_same_site(&security.cookie_same_site)?;
     if matches!(same_site, SameSite::None) && !security.cookie_secure {
@@ -45,6 +48,10 @@ async fn build_auth_with_settings(better_auth: &BetterAuthSettings) -> Result<Ap
     config.session.cookie_http_only = security.cookie_http_only;
     config.session.cookie_same_site = same_site;
 
+    let adapter = SqlxAdapter::new(database_url)
+        .await
+        .map_err(|err| Error::Message(format!("failed to initialize sqlx adapter: {err}")))?;
+
     let auth = Arc::new(
         AuthBuilder::new(config)
             .csrf(CsrfConfig::new().enabled(security.csrf_enabled))
@@ -55,7 +62,7 @@ async fn build_auth_with_settings(better_auth: &BetterAuthSettings) -> Result<Ap
                     .enabled(security.body_limit_enabled)
                     .max_bytes(security.body_limit_bytes),
             )
-            .database(MemoryDatabaseAdapter::new())
+            .database(adapter)
             .plugin(
                 EmailPasswordPlugin::new()
                     .enable_signup(true)
@@ -73,15 +80,12 @@ async fn build_auth_with_settings(better_auth: &BetterAuthSettings) -> Result<Ap
 }
 
 fn build_cors_config(security: &BetterAuthSecuritySettings) -> CorsConfig {
-    security
-        .cors_allowed_origins()
-        .into_iter()
-        .fold(
-            CorsConfig::new()
-                .enabled(security.cors_enabled)
-                .allow_credentials(security.cors_allow_credentials),
-            |config, origin| config.allowed_origin(origin),
-        )
+    security.cors_allowed_origins().into_iter().fold(
+        CorsConfig::new()
+            .enabled(security.cors_enabled)
+            .allow_credentials(security.cors_allow_credentials),
+        |config, origin| config.allowed_origin(origin),
+    )
 }
 
 fn build_rate_limit_config(security: &BetterAuthSecuritySettings) -> RateLimitConfig {
@@ -121,7 +125,7 @@ fn parse_same_site(value: &str) -> Result<SameSite> {
 
 pub async fn build_auth(ctx: &AppContext) -> Result<AppAuth> {
     let settings = AppSettings::from_context(ctx)?;
-    build_auth_with_settings(&settings.better_auth).await
+    build_auth_with_settings(&settings.better_auth, &ctx.config.database.uri).await
 }
 
 pub fn get_auth(ctx: &AppContext) -> Result<AppAuth> {
@@ -136,16 +140,13 @@ pub async fn mount_routes(router: AxumRouter, ctx: &AppContext) -> Result<AxumRo
     let auth = get_auth(ctx)?;
     let auth_service = auth.clone().axum_router().with_state(auth).into_service();
 
-    Ok(router.nest_service(
-        &better_auth.base_path,
-        auth_service,
-    ))
+    Ok(router.nest_service(&better_auth.base_path, auth_service))
 }
 
-pub struct AuthenticatedSession(pub CurrentSession<MemoryDatabaseAdapter>);
+pub struct AuthenticatedSession(pub CurrentSession<SqlxAdapter>);
 
 impl std::ops::Deref for AuthenticatedSession {
-    type Target = CurrentSession<MemoryDatabaseAdapter>;
+    type Target = CurrentSession<SqlxAdapter>;
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -173,10 +174,10 @@ impl FromRequestParts<AppContext> for AuthenticatedSession {
     }
 }
 
-pub struct MaybeAuthenticatedSession(pub OptionalSession<MemoryDatabaseAdapter>);
+pub struct MaybeAuthenticatedSession(pub OptionalSession<SqlxAdapter>);
 
 impl std::ops::Deref for MaybeAuthenticatedSession {
-    type Target = OptionalSession<MemoryDatabaseAdapter>;
+    type Target = OptionalSession<SqlxAdapter>;
 
     fn deref(&self) -> &Self::Target {
         &self.0

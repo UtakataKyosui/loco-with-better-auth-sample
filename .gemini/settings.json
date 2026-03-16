@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "npx": {
+      "command": "",
+      "args": [
+        "sitemcp",
+        "https://better-auth.rs",
+        "-m",
+        "docs/**"
+      ],
+      "description": "Better-Auth.rsのドキュメント"
+    }
+  }
+}

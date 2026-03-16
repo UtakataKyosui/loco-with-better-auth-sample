@@ -1,5 +1,5 @@
 use loco_rs::{app::AppContext, Error, Result};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -25,13 +25,16 @@ impl AppSettings {
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct BetterAuthSettings {
+    #[serde(deserialize_with = "deserialize_string")]
     pub secret: String,
+    #[serde(deserialize_with = "deserialize_string")]
     pub base_url: String,
     #[serde(default = "default_better_auth_base_path")]
+    #[serde(deserialize_with = "deserialize_string")]
     pub base_path: String,
     #[serde(default)]
     pub security: BetterAuthSecuritySettings,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_string_map")]
     pub extra: BTreeMap<String, String>,
 }
 
@@ -49,8 +52,10 @@ fn default_better_auth_base_path() -> String {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct BetterAuthSecuritySettings {
     #[serde(default)]
+    #[serde(deserialize_with = "deserialize_string")]
     pub trusted_origins_csv: String,
     #[serde(default)]
+    #[serde(deserialize_with = "deserialize_string")]
     pub cors_allowed_origins_csv: String,
     #[serde(default = "default_true")]
     pub csrf_enabled: bool,
@@ -73,6 +78,7 @@ pub struct BetterAuthSecuritySettings {
     #[serde(default = "default_true")]
     pub cookie_http_only: bool,
     #[serde(default = "default_cookie_same_site")]
+    #[serde(deserialize_with = "deserialize_string")]
     pub cookie_same_site: String,
     #[serde(default = "default_true")]
     pub rate_limit_enabled: bool,
@@ -145,6 +151,27 @@ fn split_csv(value: &str) -> Vec<String> {
         .filter(|item| !item.is_empty())
         .map(ToOwned::to_owned)
         .collect()
+}
+
+fn deserialize_string<'de, D>(deserializer: D) -> std::result::Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Ok(Option::<String>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+fn deserialize_string_map<'de, D>(
+    deserializer: D,
+) -> std::result::Result<BTreeMap<String, String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let raw =
+        Option::<BTreeMap<String, Option<String>>>::deserialize(deserializer)?.unwrap_or_default();
+    Ok(raw
+        .into_iter()
+        .map(|(key, value)| (key, value.unwrap_or_default()))
+        .collect())
 }
 
 fn default_true() -> bool {
@@ -259,8 +286,8 @@ mod tests {
                 base_url: "http://localhost:5150".to_string(),
                 base_path: "/api/auth".to_string(),
                 security: BetterAuthSecuritySettings {
-                    trusted_origins_csv:
-                        "http://localhost:3000,https://app.example.com".to_string(),
+                    trusted_origins_csv: "http://localhost:3000,https://app.example.com"
+                        .to_string(),
                     cors_allowed_origins_csv: "https://app.example.com".to_string(),
                     cookie_secure: true,
                     ..BetterAuthSecuritySettings::default()
