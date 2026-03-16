@@ -1,6 +1,27 @@
-use loco_rs::{config::Config, Error, Result};
+use loco_rs::{app::AppContext, Error, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct AppSettings {
+    pub better_auth: BetterAuthSettings,
+}
+
+impl AppSettings {
+    pub fn from_context(ctx: &AppContext) -> Result<Self> {
+        let settings = ctx
+            .config
+            .settings
+            .as_ref()
+            .ok_or_else(|| Error::Message("settings config not configured".to_string()))?;
+
+        Self::from_settings_value(settings)
+    }
+
+    pub fn from_settings_value(settings: &serde_json::Value) -> Result<Self> {
+        Ok(serde_json::from_value(settings.clone())?)
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct BetterAuthSettings {
@@ -13,21 +34,9 @@ pub struct BetterAuthSettings {
 }
 
 impl BetterAuthSettings {
-    pub fn from_config(config: &Config) -> Result<Self> {
-        let settings = config
-            .settings
-            .as_ref()
-            .ok_or_else(|| Error::Message("settings config not configured".to_string()))?;
-
-        Self::from_settings_value(settings)
-    }
-
     pub fn from_settings_value(settings: &serde_json::Value) -> Result<Self> {
-        let better_auth = settings
-            .get("better_auth")
-            .ok_or_else(|| Error::Message("better_auth settings not configured".to_string()))?;
-
-        Ok(serde_json::from_value(better_auth.clone())?)
+        let app_settings = AppSettings::from_settings_value(settings)?;
+        Ok(app_settings.better_auth)
     }
 }
 
@@ -37,9 +46,25 @@ fn default_better_auth_base_path() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::BetterAuthSettings;
+    use super::{AppSettings, BetterAuthSettings};
     use serde_json::json;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn parses_app_settings() {
+        let settings = json!({
+            "better_auth": {
+                "secret": "secret-value",
+                "base_url": "http://localhost:5150"
+            }
+        });
+
+        let parsed = AppSettings::from_settings_value(&settings).unwrap();
+
+        assert_eq!(parsed.better_auth.secret, "secret-value");
+        assert_eq!(parsed.better_auth.base_url, "http://localhost:5150");
+        assert_eq!(parsed.better_auth.base_path, "/api/auth");
+    }
 
     #[test]
     fn parses_better_auth_settings() {
