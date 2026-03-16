@@ -18,19 +18,25 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     throw new Error(error || response.statusText)
   }
 
-  if (response.status === 204) {
+  // 204 No Content またはボディが空の場合は json() を呼ばない
+  if (response.status === 204 || response.headers.get("Content-Length") === "0") {
     return null as T
   }
 
-  return response.json()
+  const contentType = response.headers.get("Content-Type")
+  if (contentType && contentType.includes("application/json")) {
+    return response.json()
+  }
+
+  return null as T
 }
 
 export const todoClient = {
   async list(): Promise<Todo[]> {
-    return request<Todo[]>("/api/todos/")
+    return request<Todo[]>("/api/todos")
   },
   async add(title: string): Promise<Todo> {
-    return request<Todo>("/api/todos/", {
+    return request<Todo>("/api/todos", {
       method: "POST",
       body: JSON.stringify({ title, completed: false }),
     })
