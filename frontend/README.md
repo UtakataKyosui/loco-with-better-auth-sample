@@ -1,42 +1,21 @@
-# SaaS Frontend
+# Next.js template
 
-## Batteries included
+This is a Next.js template with shadcn/ui.
 
-- [TypeScript](https://www.typescriptlang.org/): A typed superset of JavaScript
-- [Rsbuild](https://rsbuild.dev/): A Rust-based web build tool
-- [Biome](https://biomejs.dev/): A Rust-based formatter and sensible linter for the web
-- [React](https://reactjs.org/): A JavaScript library for building user interfaces
+## Adding components
 
-If you don't like React for some reason, Rsbuild makes it easy to replace it with something else!
+To add components to your app, run the following command:
 
-# Development
-
-To get started with the development of the SaaS frontend, follow these steps:
-
-### 1. Install Packages
-
-Use the following command to install the required packages using pnpm:
-
-```sh
-pnpm install
+```bash
+npx shadcn@latest add button
 ```
 
-### 2. Run in Development Mode
+This will place the ui components in the `components` directory.
 
-Once the packages are installed, run your frontend application in development mode with the following command:
+## Using components
 
-```sh
-pnpm dev
+To use the components in your app, import them as follows:
+
+```tsx
+import { Button } from "@/components/ui/button"
 ```
-
-This will start the development frontend server serving via vit
-
-### 3. Build The application
-
-To build your application run the following command:
-
-```sh
-pnpm build
-```
-
-After the build `dist` folder is ready to served by loco. run loco `cargo loco start` and the frontend application will served via Loco

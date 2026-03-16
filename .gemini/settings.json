@@ -1,14 +1,20 @@
 {
   "mcpServers": {
-    "npx": {
-      "command": "",
+    "better-auth-rs": {
+      "command": "npx",
       "args": [
+        "-y",
         "sitemcp",
         "https://better-auth.rs",
         "-m",
         "docs/**"
       ],
       "description": "Better-Auth.rsのドキュメント"
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"],
+      "description": "shadcnのドキュメント"
     }
   }
 }
