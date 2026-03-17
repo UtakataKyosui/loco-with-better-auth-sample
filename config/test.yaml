@@ -100,7 +100,7 @@ auth:
 # Custom application settings
 settings:
   better_auth:
-    secret: {{ get_env(name="BETTER_AUTH_SECRET", default="test-secret") }}
+    secret: {{ get_env(name="BETTER_AUTH_SECRET", default="test-secret-key-must-be-32-chars!!") }}
     base_url: {{ get_env(name="BETTER_AUTH_BASE_URL", default="http://localhost:5150") }}
     base_path: {{ get_env(name="BETTER_AUTH_BASE_PATH", default="/api/auth") }}
     security:
@@ -129,3 +129,9 @@ settings:
     extra:
       google_client_id: {{ get_env(name="BETTER_AUTH_GOOGLE_CLIENT_ID", default="") }}
       google_client_secret: {{ get_env(name="BETTER_AUTH_GOOGLE_CLIENT_SECRET", default="") }}
+    passkey:
+      rp_id: {{ get_env(name="BETTER_AUTH_PASSKEY_RP_ID", default="localhost") }}
+      rp_name: {{ get_env(name="BETTER_AUTH_PASSKEY_RP_NAME", default="Better TODO") }}
+      origin: {{ get_env(name="BETTER_AUTH_PASSKEY_ORIGIN", default="http://localhost:3000") }}
+      challenge_ttl_secs: {{ get_env(name="BETTER_AUTH_PASSKEY_CHALLENGE_TTL_SECS", default="300") }}
+      allow_insecure_unverified_assertion: {{ get_env(name="BETTER_AUTH_PASSKEY_ALLOW_INSECURE", default="false") }}

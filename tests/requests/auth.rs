@@ -143,3 +143,61 @@ async fn todo_crud_works_after_authentication() {
     })
     .await;
 }
+
+#[tokio::test]
+#[serial]
+async fn passkey_register_options_requires_authentication() {
+    request_config_with_create_db::<App, _, _>(
+        RequestConfig::default(),
+        |request, _ctx| async move {
+            // Without a session, register options should return 401
+            let response = request
+                .get("/api/auth/passkey/generate-register-options")
+                .await;
+            assert_eq!(response.status_code(), 401);
+        },
+    )
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn passkey_authenticate_options_is_public() {
+    request_config_with_create_db::<App, _, _>(
+        RequestConfig::default(),
+        |request, _ctx| async move {
+            // Without a session, authenticate options should still return 200
+            let response = request
+                .post("/api/auth/passkey/generate-authenticate-options")
+                .await;
+            assert_eq!(response.status_code(), 200);
+        },
+    )
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn passkey_register_options_returns_challenge_when_authenticated() {
+    request_config_with_create_db::<App, _, _>(
+        auth_request_config(),
+        |request, _ctx| async move {
+            // Sign up first
+            let sign_up = request
+                .post("/api/auth/sign-up/email")
+                .json(&prepare_data::sign_up_payload())
+                .await;
+            assert_eq!(sign_up.status_code(), 200);
+
+            // Register options should return challenge JSON
+            let response = request
+                .get("/api/auth/passkey/generate-register-options")
+                .await;
+            assert_eq!(response.status_code(), 200);
+            let body = response.json::<serde_json::Value>();
+            assert!(body.get("challenge").is_some(), "response should contain challenge");
+            assert!(body.get("rp").is_some(), "response should contain rp");
+        },
+    )
+    .await;
+}
