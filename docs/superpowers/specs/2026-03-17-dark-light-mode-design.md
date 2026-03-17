@@ -28,7 +28,8 @@ Use shadcn/ui's `DropdownMenu` component pattern (official recommendation). The 
 - Each item calls `setTheme("light" | "dark" | "system")`
 
 Dependencies required:
-- `shadcn add dropdown-menu` — adds `components/ui/dropdown-menu.tsx`
+- `shadcn add dropdown-menu` run from `frontend/` directory — adds `frontend/components/ui/dropdown-menu.tsx`
+  - In Moonrepo context: `moon run frontend:shadcn -- add dropdown-menu`
 - `lucide-react` — already installed (`Sun`, `Moon`, `Monitor` icons)
 
 ---
@@ -67,13 +68,13 @@ Theme preference persists in `localStorage` across sessions. On first visit, fal
 
 | File | Action |
 |------|--------|
-| `components/ui/dropdown-menu.tsx` | Add via `shadcn add dropdown-menu` |
-| `components/theme-toggle.tsx` | Create new |
-| `app/page.tsx` | Add `<ThemeToggle />` to header |
-| `app/login/page.tsx` | Add `<ThemeToggle />` fixed top-right |
-| `app/signup/page.tsx` | Add `<ThemeToggle />` fixed top-right |
-| `app/forgot-password/page.tsx` | Add `<ThemeToggle />` fixed top-right |
-| `app/reset-password/page.tsx` | Add `<ThemeToggle />` fixed top-right |
+| `frontend/components/ui/dropdown-menu.tsx` | Add via `shadcn add dropdown-menu` (run from `frontend/`) |
+| `frontend/components/theme-toggle.tsx` | Create new |
+| `frontend/app/page.tsx` | Add `<ThemeToggle />` to header |
+| `frontend/app/login/page.tsx` | Add `<ThemeToggle />` fixed top-right |
+| `frontend/app/signup/page.tsx` | Add `<ThemeToggle />` fixed top-right |
+| `frontend/app/forgot-password/page.tsx` | Add `<ThemeToggle />` fixed top-right |
+| `frontend/app/reset-password/page.tsx` | Add `<ThemeToggle />` fixed top-right |
 
 ---
 
