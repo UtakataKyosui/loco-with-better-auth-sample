@@ -36,6 +36,8 @@ pub struct BetterAuthSettings {
     pub security: BetterAuthSecuritySettings,
     #[serde(default, deserialize_with = "deserialize_string_map")]
     pub extra: BTreeMap<String, String>,
+    #[serde(default)]
+    pub passkey: PasskeySettings,
 }
 
 impl BetterAuthSettings {
@@ -47,6 +49,37 @@ impl BetterAuthSettings {
 
 fn default_better_auth_base_path() -> String {
     "/api/auth".to_string()
+}
+
+fn default_passkey_rp_id() -> String { "localhost".to_string() }
+fn default_passkey_rp_name() -> String { "Better TODO".to_string() }
+fn default_passkey_origin() -> String { "http://localhost:3000".to_string() }
+fn default_passkey_challenge_ttl_secs() -> i64 { 300 }
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct PasskeySettings {
+    #[serde(default = "default_passkey_rp_id", deserialize_with = "deserialize_string")]
+    pub rp_id: String,
+    #[serde(default = "default_passkey_rp_name", deserialize_with = "deserialize_string")]
+    pub rp_name: String,
+    #[serde(default = "default_passkey_origin", deserialize_with = "deserialize_string")]
+    pub origin: String,
+    #[serde(default = "default_passkey_challenge_ttl_secs")]
+    pub challenge_ttl_secs: i64,
+    #[serde(default)]
+    pub allow_insecure_unverified_assertion: bool,
+}
+
+impl Default for PasskeySettings {
+    fn default() -> Self {
+        Self {
+            rp_id: default_passkey_rp_id(),
+            rp_name: default_passkey_rp_name(),
+            origin: default_passkey_origin(),
+            challenge_ttl_secs: default_passkey_challenge_ttl_secs(),
+            allow_insecure_unverified_assertion: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -232,7 +265,7 @@ fn default_forget_password_max_requests() -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{AppSettings, BetterAuthSecuritySettings, BetterAuthSettings};
+    use super::{AppSettings, BetterAuthSecuritySettings, BetterAuthSettings, PasskeySettings};
     use serde_json::json;
     use std::collections::BTreeMap;
 
@@ -293,6 +326,7 @@ mod tests {
                     ..BetterAuthSecuritySettings::default()
                 },
                 extra,
+                passkey: PasskeySettings::default(),
             }
         );
     }
@@ -311,6 +345,49 @@ mod tests {
         assert_eq!(parsed.base_path, "/api/auth");
         assert_eq!(parsed.security, BetterAuthSecuritySettings::default());
         assert!(parsed.extra.is_empty());
+    }
+
+    #[test]
+    fn parses_passkey_settings() {
+        let settings = json!({
+            "better_auth": {
+                "secret": "secret-value",
+                "base_url": "http://localhost:5150",
+                "passkey": {
+                    "rp_id": "example.com",
+                    "rp_name": "My App",
+                    "origin": "https://example.com",
+                    "challenge_ttl_secs": 600,
+                    "allow_insecure_unverified_assertion": false
+                }
+            }
+        });
+
+        let parsed = AppSettings::from_settings_value(&settings).unwrap();
+        let pk = &parsed.better_auth.passkey;
+        assert_eq!(pk.rp_id, "example.com");
+        assert_eq!(pk.rp_name, "My App");
+        assert_eq!(pk.origin, "https://example.com");
+        assert_eq!(pk.challenge_ttl_secs, 600);
+        assert!(!pk.allow_insecure_unverified_assertion);
+    }
+
+    #[test]
+    fn passkey_settings_defaults_when_omitted() {
+        let settings = json!({
+            "better_auth": {
+                "secret": "secret-value",
+                "base_url": "http://localhost:5150"
+            }
+        });
+
+        let parsed = AppSettings::from_settings_value(&settings).unwrap();
+        let pk = &parsed.better_auth.passkey;
+        assert_eq!(pk.rp_id, "localhost");
+        assert_eq!(pk.rp_name, "Better TODO");
+        assert_eq!(pk.origin, "http://localhost:3000");
+        assert_eq!(pk.challenge_ttl_secs, 300);
+        assert!(!pk.allow_insecure_unverified_assertion);
     }
 
     #[test]
