@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Trash2, LogOut, Plus, Pencil, Check, X } from "lucide-react"
+import { Trash2, LogOut, Plus, Pencil, Check, X, Settings } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useAuth } from "@/hooks/use-auth"
 import { authApi } from "@/lib/auth-api"
+import Link from "next/link"
 import { todoClient, Todo } from "@/lib/api"
 
 export default function Page() {
@@ -141,6 +142,12 @@ export default function Page() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <Link href="/settings">
+              <Button variant="outline" size="sm">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </Button>
+            </Link>
             <Button variant="outline" size="sm" onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
               Sign Out

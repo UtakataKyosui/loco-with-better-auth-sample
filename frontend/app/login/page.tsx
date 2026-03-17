@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { authApi } from "@/lib/auth-api"
+import { passkeyApi } from "@/lib/passkey-api"
 import { useAuth } from "@/hooks/use-auth"
 import { ThemeToggle } from "@/components/theme-toggle"
 import Link from "next/link"
@@ -32,6 +33,8 @@ export default function LoginPage() {
   const router = useRouter()
   const { refresh } = useAuth()
   const [isPending, setIsPending] = useState(false)
+  const [isPasskeyPending, setIsPasskeyPending] = useState(false)
+  const [passkeySupported, setPasskeySupported] = useState(false)
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: (zodResolver as any)(formSchema),
@@ -40,6 +43,10 @@ export default function LoginPage() {
       password: "",
     },
   })
+
+  useEffect(() => {
+    setPasskeySupported(typeof PublicKeyCredential !== "undefined")
+  }, [])
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsPending(true)
@@ -52,6 +59,22 @@ export default function LoginPage() {
       toast.error(error.message || "Failed to log in")
     } finally {
       setIsPending(false)
+    }
+  }
+
+  async function handlePasskeyLogin() {
+    setIsPasskeyPending(true)
+    try {
+      await passkeyApi.authenticateWithPasskey()
+      await refresh()
+      router.push("/")
+      toast.success("Successfully logged in!")
+    } catch (error: any) {
+      if (error?.name !== "NotAllowedError") {
+        toast.error(error?.message || "Passkey authentication failed")
+      }
+    } finally {
+      setIsPasskeyPending(false)
     }
   }
 
@@ -106,6 +129,27 @@ export default function LoginPage() {
               </Button>
             </form>
           </Form>
+          {passkeySupported && (
+            <>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">Or</span>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={handlePasskeyLogin}
+                disabled={isPasskeyPending}
+              >
+                {isPasskeyPending ? "Authenticating..." : "Login with Passkey"}
+              </Button>
+            </>
+          )}
           <div className="mt-4 text-center text-sm">
             Don&apos;t have an account?{" "}
             <Link href="/signup" className="underline underline-offset-4">
