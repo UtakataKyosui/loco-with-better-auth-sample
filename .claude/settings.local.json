@@ -17,7 +17,8 @@
       "Bash(mold --version)",
       "Bash(lld --version)",
       "Bash(sudo apt-get:*)",
-      "Bash(cargo build:*)"
+      "Bash(cargo build:*)",
+      "Bash(sudo ln:*)"
     ]
   }
 }
