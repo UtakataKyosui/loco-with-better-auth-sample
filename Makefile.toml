@@ -1,0 +1,13 @@
+[tasks.install-tools]
+description = "Install required cargo tools via cargo-binstall"
+workspace = false
+script_runner = "@shell"
+script = """
+# Install cargo-binstall itself if not available
+if ! command -v cargo-binstall &> /dev/null; then
+    curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+fi
+
+cargo binstall loco-cli --no-confirm
+cargo binstall sea-orm-cli --no-confirm
+"""
