@@ -13,7 +13,11 @@
       "Bash(jj commit:*)",
       "Bash(node:*)",
       "Bash(jj describe:*)",
-      "Bash(jj new:*)"
+      "Bash(jj new:*)",
+      "Bash(mold --version)",
+      "Bash(lld --version)",
+      "Bash(sudo apt-get:*)",
+      "Bash(cargo build:*)"
     ]
   }
 }
