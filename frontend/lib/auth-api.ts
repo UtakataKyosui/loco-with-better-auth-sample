@@ -70,4 +70,16 @@ export const authApi = {
       method: "POST",
     })
   },
+  async forgetPassword(email: string, redirectTo: string): Promise<void> {
+    await request<void>("/api/auth/forget-password", {
+      method: "POST",
+      body: JSON.stringify({ email, redirectTo }),
+    })
+  },
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await request<void>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, newPassword }),
+    })
+  },
 }
