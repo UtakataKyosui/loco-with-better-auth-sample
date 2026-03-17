@@ -11,6 +11,7 @@ use better_auth::{
     adapters::SqlxAdapter,
     plugins::{
         AccountManagementPlugin, EmailPasswordPlugin, PasswordManagementPlugin,
+        PasskeyConfig, PasskeyPlugin,
         SessionManagementPlugin,
     },
     AuthBuilder, AuthConfig, AxumIntegration, BetterAuth, BodyLimitConfig, CorsConfig, CsrfConfig,
@@ -91,6 +92,13 @@ async fn build_auth_with_settings(
             .plugin(SessionManagementPlugin::new())
             .plugin(PasswordManagementPlugin::new())
             .plugin(AccountManagementPlugin::new())
+            .plugin(PasskeyPlugin::with_config(PasskeyConfig {
+                rp_id: better_auth.passkey.rp_id.clone(),
+                rp_name: better_auth.passkey.rp_name.clone(),
+                origin: better_auth.passkey.origin.clone(),
+                challenge_ttl_secs: better_auth.passkey.challenge_ttl_secs,
+                allow_insecure_unverified_assertion: better_auth.passkey.allow_insecure_unverified_assertion,
+            }))
             .build()
             .await
             .map_err(|err| Error::Message(format!("failed to build better-auth: {err}")))?,
