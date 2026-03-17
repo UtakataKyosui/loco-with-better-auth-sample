@@ -21,7 +21,13 @@
       "Bash(sudo ln:*)",
       "Bash(npm list:*)",
       "Bash(proto --version)",
-      "Bash(moon:*)"
+      "Bash(moon:*)",
+      "Bash(pg_isready -h db -p 5432 -U loco)",
+      "Bash(nc -zv db 5432)",
+      "Bash(nc -zv localhost 5432)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\(''''hooks'''', {}\\), indent=2\\)\\)\")",
+      "Bash(jj config:*)",
+      "Bash(jj bookmark:*)"
     ]
   }
 }
