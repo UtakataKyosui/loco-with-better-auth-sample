@@ -3,6 +3,7 @@
 pub mod prelude;
 
 pub mod accounts;
+pub mod passkeys;
 pub mod sessions;
 pub mod todos;
 pub mod users;
