@@ -1,3 +1,17 @@
+[tasks.start]
+description = "フロントエンドをビルドしてLocoサーバーを起動する"
+script_runner = "@shell"
+script = """
+moon run backend:start
+"""
+
+[tasks.dev]
+description = "フロントエンドとバックエンドを開発モードで並行起動"
+script_runner = "@shell"
+script = """
+moon run frontend:dev backend:serve
+"""
+
 [tasks.install-tools]
 description = "Install required cargo tools via cargo-binstall"
 workspace = false

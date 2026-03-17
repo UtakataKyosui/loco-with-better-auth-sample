@@ -1,0 +1,18 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+language: 'rust'
+
+tasks:
+  # フロントエンドをビルドしてからサーバーを起動する
+  start:
+    command: 'cargo loco start'
+    deps:
+      - 'frontend:build'
+    options:
+      runInCI: false
+
+  # 開発用: バックエンドのみ起動（frontend:devと並行実行用）
+  serve:
+    command: 'cargo loco start'
+    options:
+      runInCI: false

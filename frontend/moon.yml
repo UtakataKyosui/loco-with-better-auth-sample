@@ -1,0 +1,24 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+language: 'typescript'
+
+tasks:
+  build:
+    command: 'pnpm build'
+    inputs:
+      - 'app/**/*'
+      - 'components/**/*'
+      - 'hooks/**/*'
+      - 'lib/**/*'
+      - 'public/**/*'
+      - 'next.config.mjs'
+      - 'package.json'
+      - 'tsconfig.json'
+      - 'postcss.config.mjs'
+    outputs:
+      - 'dist'
+
+  dev:
+    command: 'pnpm dev'
+    options:
+      runInCI: false

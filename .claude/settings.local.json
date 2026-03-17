@@ -18,7 +18,10 @@
       "Bash(lld --version)",
       "Bash(sudo apt-get:*)",
       "Bash(cargo build:*)",
-      "Bash(sudo ln:*)"
+      "Bash(sudo ln:*)",
+      "Bash(npm list:*)",
+      "Bash(proto --version)",
+      "Bash(moon:*)"
     ]
   }
 }
