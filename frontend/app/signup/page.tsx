@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { authApi } from "@/lib/auth-api"
 import { useAuth } from "@/hooks/use-auth"
+import { ThemeToggle } from "@/components/theme-toggle"
 import Link from "next/link"
 
 const formSchema = z.object({
@@ -58,6 +59,9 @@ export default function SignupPage() {
 
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
+      <div className="fixed top-4 right-4">
+        <ThemeToggle />
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Sign Up</CardTitle>
