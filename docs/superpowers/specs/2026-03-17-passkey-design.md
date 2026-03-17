@@ -24,11 +24,13 @@ Use `better-auth`'s built-in `PasskeyPlugin` (simplified WebAuthn mode). This ha
 Add `PasskeySettings` struct and a `passkey` field to `BetterAuthSettings`:
 
 ```rust
+// #[serde(default)] が必要（YAML に passkey ブロックがない環境でも起動できるよう）
 pub struct PasskeySettings {
-    pub rp_id: String,           // e.g. "localhost"
-    pub rp_name: String,         // e.g. "Better TODO"
-    pub origin: String,          // e.g. "http://localhost:3000"
-    pub challenge_ttl_secs: i64, // default: 300
+    pub rp_id: String,                           // e.g. "localhost"
+    pub rp_name: String,                         // e.g. "Better TODO"
+    pub origin: String,                          // e.g. "http://localhost:3000"
+    pub challenge_ttl_secs: i64,                 // default: 300
+    pub allow_insecure_unverified_assertion: bool, // default: false (本番では必ず false)
 }
 ```
 
@@ -37,13 +39,16 @@ pub struct PasskeySettings {
 Add `PasskeyPlugin` to `AuthBuilder`:
 
 ```rust
-.plugin(
-    PasskeyPlugin::new()
-        .rp_id(&settings.passkey.rp_id)
-        .rp_name(&settings.passkey.rp_name)
-        .origin(&settings.passkey.origin)
-        .challenge_ttl_secs(settings.passkey.challenge_ttl_secs),
-)
+// PasskeyPlugin にはビルダーメソッドがないため struct literal で構築する
+.plugin(PasskeyPlugin {
+    config: PasskeyConfig {
+        rp_id: settings.passkey.rp_id.clone(),
+        rp_name: settings.passkey.rp_name.clone(),
+        origin: settings.passkey.origin.clone(),
+        challenge_ttl_secs: settings.passkey.challenge_ttl_secs,
+        allow_insecure_unverified_assertion: settings.passkey.allow_insecure_unverified_assertion,
+    },
+})
 ```
 
 ### 3. Migration: `migration/src/m20260317_000001_passkeys.rs`
@@ -51,7 +56,7 @@ Add `PasskeyPlugin` to `AuthBuilder`:
 Sea-ORM migration based on `better-auth` v0.9.0's official migration file (`migrations/005_create_passkey_table.sql`):
 
 ```sql
-CREATE TABLE passkeys (
+CREATE TABLE IF NOT EXISTS passkeys (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     public_key TEXT NOT NULL,
@@ -63,9 +68,11 @@ CREATE TABLE passkeys (
     transports TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE INDEX idx_passkeys_user_id ON passkeys(user_id);
-CREATE INDEX idx_passkeys_credential_id ON passkeys(credential_id);
+CREATE INDEX IF NOT EXISTS idx_passkeys_user_id ON passkeys(user_id);
+CREATE INDEX IF NOT EXISTS idx_passkeys_credential_id ON passkeys(credential_id);
 ```
+
+`down()` は `passkeys` テーブルを `DROP TABLE IF EXISTS passkeys` で削除する。Sea-ORM の `Index::create().if_not_exists()` を両インデックスに適用すること。
 
 Register this migration in `migration/src/lib.rs`.
 
@@ -77,13 +84,16 @@ Generated entity following the existing pattern in `src/models/_entities/`.
 
 | Method | Path | Auth Required | Purpose |
 |--------|------|---------------|---------|
-| GET | `/generate-register-options` | Yes | Get WebAuthn registration options |
-| POST | `/verify-registration` | Yes | Complete Passkey registration |
-| POST | `/generate-authenticate-options` | No | Get WebAuthn authentication options |
-| POST | `/verify-authentication` | No | Complete Passkey auth, returns session cookie |
-| GET | `/list-user-passkeys` | Yes | List user's Passkeys |
-| POST | `/delete-passkey` | Yes | Delete a Passkey |
-| POST | `/update-passkey` | Yes | Rename a Passkey |
+| GET | `/passkey/generate-register-options` | Yes | Get WebAuthn registration options |
+| POST | `/passkey/verify-registration` | Yes | Complete Passkey registration |
+| POST | `/passkey/generate-authenticate-options` | No | Get WebAuthn authentication options |
+| POST | `/passkey/verify-authentication` | No | Complete Passkey auth, returns session cookie |
+| GET | `/passkey/list-user-passkeys` | Yes | List user's Passkeys |
+| POST | `/passkey/delete-passkey` | Yes | Delete a Passkey |
+| POST | `/passkey/update-passkey` | Yes | Rename a Passkey |
+
+すべてのエンドポイントは `base_path`（デフォルト `/api/auth`）配下にマウントされる。
+例: `GET /api/auth/passkey/generate-register-options`
 
 ## Frontend Changes
 
